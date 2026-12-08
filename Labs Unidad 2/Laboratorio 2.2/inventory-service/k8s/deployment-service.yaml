@@ -28,9 +28,33 @@ spec:
         ports:
         - containerPort: 8080
           name: http
+        
+        # INYECCIÓN DE VARIABLES desde ConfigMap y Secret
+        env:
+        - name: APP_ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: inventory-config
+              key: APP_ENVIRONMENT
+        - name: INVENTORY_DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: inventory-config
+              key: INVENTORY_DB_HOST
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: inventory-config
+              key: LOG_LEVEL
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: inventory-secrets
+              key: DB_PASSWORD
+        
         resources:
           requests:
-            cpu: "100m"
+            cpu: "100m"        # Crítico: HPA calcula porcentajes basado en esta solicitud
             memory: "256Mi"
           limits:
             cpu: "500m"
@@ -42,9 +66,9 @@ spec:
           httpGet:
             path: /health/started
             port: 8080
-          initialDelaySeconds: 10
-          periodSeconds: 5
-          timeoutSeconds: 5
+          initialDelaySeconds: 5
+          periodSeconds: 3
+          timeoutSeconds: 2
           failureThreshold: 20          # Máx 20 reintentos (60 segundos)
         
         # 2. ReadinessProbe: ¿Listo para recibir tráfico?
